@@ -22,7 +22,7 @@ Antes de começar, certifique-se de que você tem as seguintes ferramentas insta
 ```bash
 npm install
 ```
-
+.
 ---
 
 ## 🗄️ 3. Configuração do Banco de Dados (Prisma)

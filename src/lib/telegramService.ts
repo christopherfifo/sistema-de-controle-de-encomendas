@@ -51,7 +51,7 @@ export async function enviarNotificacaoRetiradaTelegram(
     .join("\n");
 
   try {
-    await axios.post(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+    await axios.post(`https://api.telegram.org/bot${encodeURIComponent(BOT_TOKEN)}/sendMessage`, {
       chat_id: dados.chatId,
       text: textoMensagem,
       parse_mode: "Markdown",

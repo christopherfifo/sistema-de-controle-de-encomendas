@@ -91,7 +91,7 @@ model Cartao {
   ano_expiracao   Int
   tipo            TipoCartao
 
-  gateway_token   String     @unique 
+  gateway_token_hash String @unique @map("gateway_token")
 
   data_cadastro   DateTime   @default(now())
   ativo           Boolean    @default(true)
@@ -144,6 +144,19 @@ model Usuario {
   retiradas_feitas       Retirada[]
   notificacoes_recebidas Notificacao[]
   encomendas_cadastradas Encomenda[]         @relation("MoradorCadastrou")
+  sessoes                Sessao[]
+}
+
+model Sessao {
+  id_sessao    String   @id @default(uuid())
+  token_hash   String   @unique
+  id_usuario   String
+  usuario      Usuario  @relation(fields: [id_usuario], references: [id_usuario], onDelete: Cascade)
+  expira_em    DateTime
+  criado_em    DateTime @default(now())
+
+  @@index([id_usuario])
+  @@index([expira_em])
 }
 
 model Unidade {
@@ -241,11 +254,30 @@ model Notificacao {
 }
 
 model PasswordResetToken {
-  id      String   @id @default(uuid())
-  email   String
-  token   String   @unique
-  expires DateTime
+  id         String    @id @default(uuid())
+  email      String
+  token_hash String    @unique
+  expires    DateTime
+  used_at    DateTime?
 
-  @@unique([email, token])
+  @@index([email])
+}
+
+model AuthRateLimit {
+  key_hash      String   @id
+  attempts      Int      @default(0)
+  window_start  DateTime
+  blocked_until DateTime?
+  updated_at    DateTime @updatedAt
+}
+
+model AuthAudit {
+  id              String   @id @default(uuid())
+  event           String
+  identifier_hash String?
+  ip_hash         String?
+  created_at      DateTime @default(now())
+
+  @@index([created_at])
 }
 

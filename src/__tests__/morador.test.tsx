@@ -3,8 +3,8 @@ import "@testing-library/jest-dom";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { HomePageSaasContent } from "@/app/(app)/[slug]/pages/homePageSaas";
-import { CadastroEncomendaPageContent } from "@/app/(app)/[slug]/pages/cadastroEncomendaPage";
+import { HomePageSaasContent } from "@/features/packages/components/homePageSaas";
+import { CadastroEncomendaPageContent } from "@/features/packages/components/cadastroEncomendaPage";
 
 beforeAll(() => {
   window.HTMLElement.prototype.scrollIntoView = jest.fn();
@@ -84,12 +84,12 @@ jest.mock("@/components/ui/select", () => {
   };
 });
 
-jest.mock("@/app/(app)/[slug]/helpers/encomendas", () => ({
+jest.mock("@/features/packages/actions/encomendas", () => ({
   cadastrarEncomendaMorador: jest.fn(),
   cancelarEncomendaMorador: jest.fn(),
 }));
 
-import { cadastrarEncomendaMorador } from "@/app/(app)/[slug]/helpers/encomendas";
+import { cadastrarEncomendaMorador } from "@/features/packages/actions/encomendas";
 
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({
@@ -146,7 +146,7 @@ describe("Fluxo do Morador", () => {
           user="user-123"
           perfil="MORADOR"
           informationsOfUserAndCondominio={
-            mockInfoCondominio as unknown as Awaited<ReturnType<typeof import("@/data/get-data-by-slug").validateAndGetCondominioData>>
+            mockInfoCondominio as unknown as Awaited<ReturnType<typeof import("@/features/condominium/queries/access").validateAndGetCondominioData>>
           }
           encomendasPendentes={mockEncomendasPendentes as unknown as (import("@prisma/client").Encomenda & { unidade: { bloco_torre: string; numero_unidade: string } })[]}
           userId="user-123"

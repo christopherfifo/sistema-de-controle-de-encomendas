@@ -2,8 +2,8 @@ import React from "react";
 import "@testing-library/jest-dom";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FormRegistrarEncomenda } from "@/app/(app)/[slug]/components/formRegistrarEncomenda";
-import { ListaEncomendasPorteiro } from "@/app/(app)/[slug]/components/listaEncomendasPorteiro";
+import { FormRegistrarEncomenda } from "@/features/packages/components/formRegistrarEncomenda";
+import { ListaEncomendasPorteiro } from "@/features/packages/components/listaEncomendasPorteiro";
 
 beforeAll(() => {
   window.HTMLElement.prototype.scrollIntoView = jest.fn();
@@ -67,7 +67,7 @@ jest.mock("@/components/ui/select", () => {
   };
 });
 
-jest.mock("@/app/(app)/[slug]/helpers/encomendas", () => ({
+jest.mock("@/features/packages/actions/encomendas", () => ({
   registrarEncomendaPorteiro: jest.fn(),
   getMoradoresDaUnidade: jest.fn(),
   registrarRetiradaEncomenda: jest.fn(),
@@ -77,7 +77,7 @@ import {
   registrarEncomendaPorteiro,
   getMoradoresDaUnidade,
   registrarRetiradaEncomenda,
-} from "@/app/(app)/[slug]/helpers/encomendas";
+} from "@/features/packages/actions/encomendas";
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({

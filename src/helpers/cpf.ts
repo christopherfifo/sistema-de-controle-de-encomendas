@@ -46,7 +46,7 @@ export const isValideCPF = async (cpf: string): Promise<boolean> => {
 
   try {
     const response = await axios.get(
-      `https://valida-cpf-api.vercel.app/api/validar/${cleaned}`,
+      `https://valida-cpf-api.vercel.app/api/validar/${encodeURIComponent(cleaned)}`,
       {
         timeout: 4000,
       },

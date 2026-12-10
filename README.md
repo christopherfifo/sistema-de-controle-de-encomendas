@@ -1,159 +1,108 @@
-# 📦 Documentação: Projeto CondoDrop
+# CondoDrop
 
-Este documento descreve os passos necessários para configurar e rodar o ambiente de desenvolvimento local deste projeto.
+Sistema de controle de encomendas para condomínios, com telas para administrador, síndico, porteiro e morador. Usa Next.js 15, React 19, TypeScript, Prisma e PostgreSQL. O pagamento e o rastreio usam serviços externos **simulados**.
 
----
+## Docker
 
-## 🧩 1. Pré-requisitos
-
-Antes de começar, certifique-se de que você tem as seguintes ferramentas instaladas:
-
-- **Node.js** (versão 18+ recomendada)
-- **npm** (geralmente instalado com o Node.js)
-- **PostgreSQL** em execução
-
----
-
-## ⚙️ 2. Instalação
-
-1. Clone este repositório para a sua máquina local.
-2. Acesse a pasta do projeto e instale todas as dependências necessárias:
+Requer Docker e Docker Compose. A imagem instala as dependências com `npm ci`, gera o Prisma Client e aplica as migrações ao iniciar. O banco fica em volume persistente.
 
 ```bash
-npm install
-```
-.
----
-
-## 🗄️ 3. Configuração do Banco de Dados (Prisma)
-
-### 3.1. Crie o arquivo `.env`
-
-Na raiz do projeto, crie um arquivo chamado `.env`.  
-Ele deve conter a sua string de conexão (`DATABASE_URL`) com o PostgreSQL.
-
-**Exemplo:**
-
-```env
-# Exemplo de DATABASE_URL para PostgreSQL
-DATABASE_URL="postgresql://USUARIO:SENHA@HOST:PORTA/NOME_DO_BANCO"
+cp .env.example .env
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+docker compose up --build
 ```
 
-**Parâmetros:**
+Copie o valor gerado para `AUTH_RATE_SECRET` no `.env` antes de subir o Compose. A chave precisa ter ao menos 32 caracteres e deve permanecer estável entre reinícios.
 
-- `USUARIO`: Seu usuário do PostgreSQL (ex: `postgres`)
-- `SENHA`: Sua senha do PostgreSQL
-- `HOST`: Onde o banco está rodando (ex: `localhost`)
-- `PORTA`: A porta do PostgreSQL (ex: `5432`)
-- `NOME_DO_BANCO`: O nome do banco de dados que você criou (ex: `encomendas_db`)
+Acesse http://localhost:3000. Para parar, use `docker compose down`. `docker compose down -v` **apaga os dados** do banco.
 
----
-
-### 3.2. Aplique as Migrações (Prisma)
-
-Este comando irá ler o arquivo `schema.prisma` e aplicar todas as migrações existentes, criando a estrutura de tabelas no banco.
+O banco inicia vazio. Para carregar dados de demonstração, somente em ambiente descartável:
 
 ```bash
-npx prisma migrate dev
+docker compose exec app npx prisma db seed
 ```
 
----
+O seed em `seed/seed.ts` **apaga os dados existentes**. Cria planos, condomínios e usuários, todos com senha `Casa#2459`. Contas de exemplo: `admin@gmail.com`, `sindico@gmail.com`, `yaya@gmail.com` e `porteiro1@seed.com`.
 
-### 3.3. Gere o Prisma Client
+## Sem Docker
 
-Para garantir que o Prisma Client (`@prisma/client`) esteja sincronizado com o `schema.prisma`, execute:
+Requer Node.js 22, npm e PostgreSQL. Configure `DATABASE_URL` no `.env` para apontar ao banco local.
 
 ```bash
+npm ci
 npx prisma generate
-```
-
----
-
-### 3.4. Povoe o Banco (Seed)
-
-Rode o script de seed unificado (`prisma/seed.ts`) para limpar o banco e criar todos os dados de teste (Plano, Condomínio, Síndico, Morador, Porteiros e Encomendas):
-
-```bash
-npx prisma db seed
-```
-
-> 💡 O Prisma sabe qual script rodar porque ele está configurado no seu arquivo `package.json`.
-
----
-
-## 🚀 4. Rodando a Aplicação
-
-Após a instalação e configuração do banco, inicie o servidor de desenvolvimento:
-
-```bash
+npx prisma migrate deploy
 npm run dev
 ```
 
-Abra **[http://localhost:3000](http://localhost:3000)** no seu navegador para ver o projeto.
+Para criar migrações durante o desenvolvimento: `npx prisma migrate dev`. Verificação: `npx tsc --noEmit`, `npm run lint` e `npm test`.
 
----
+## Variáveis de ambiente
 
-## 👤 5. Usuários de Teste
+| Variável | Uso |
+| --- | --- |
+| `DATABASE_URL` | Conexão PostgreSQL do Prisma; injetada pelo Compose e obrigatória fora dele. |
+| `POSTGRES_PASSWORD` | Senha do PostgreSQL no Compose; troque o valor de exemplo fora de um ambiente descartável. |
+| `NEXT_PUBLIC_BASE_URL` | URL pública para links de cadastro e redefinição de senha; padrão http://localhost:3000 no Compose. |
+| `EMAIL_USER`, `EMAIL_PASS` | Sobrescrevem as credenciais Gmail padrão usadas na recuperação de senha. |
+| `AUTH_RATE_SECRET` | Chave para HMAC dos identificadores e IPs no limite de tentativas; obrigatória para autenticação e Compose. |
+| `TELEGRAM_BOT_TOKEN` | Token para notificações e vínculo Telegram. |
 
-O script de seed (`prisma/seed.ts`) cria os seguintes usuários.  
-A senha padrão para todos é **`Casa#2459`**.
+O `.env` é ignorado pelo Git. O cadastro pago depende de `mock-pagamento-api.vercel.app`; o rastreio, de `mock-correios-api.vercel.app`. Esses fluxos exigem acesso à rede.
 
-| Perfil   | Email              | CPF         | Unidade       |
-| -------- | ------------------ | ----------- | ------------- |
-| Morador  | yaya@gmail.com     | 05955422048 | Bloco A - 101 |
-| Síndico  | sindico@gmail.com  | 68282302058 | N/A           |
-| Porteiro | porteiro1@seed.com | 55563157873 | N/A           |
-| Porteiro | porteiro2@seed.com | 34090527805 | N/A           |
+## Rotas de páginas
 
----
+`[slug]` é o ID do condomínio. O login cria uma sessão de sete dias: o navegador recebe um token aleatório em cookie `HttpOnly` e o banco armazena apenas seu hash. O cookie usa `SameSite=Lax` e `Secure` em produção. As páginas e operações protegidas consultam a sessão e o perfil atual do usuário no banco. O logout revoga a sessão; a redefinição de senha revoga todas as sessões do usuário. Links antigos com `user` na query ainda são aceitos quando o ID coincide com a sessão; `perfil` na URL não concede permissões.
 
-## 🧪 6. Testes Automatizados
+| Rota | Finalidade |
+| --- | --- |
+| `/` | Página inicial. |
+| `/apresentacao` | Apresentação do produto. |
+| `/planos` | Planos disponíveis. |
+| `/cadastro?planoId=...` | Cadastro de condomínio e administrador com pagamento simulado. |
+| `/cadastroMorador?codigo_acesso=...` | Cadastro de morador por código de acesso; também aceita `codigoAcesso`, `codigo` ou `condominio`. |
+| `/login` | Entrada por email ou CPF e senha. |
+| `/recuperar-senha`, `/resetar-senha` | Solicitação de código por email e redefinição de senha. O código é digitado no formulário, sem token na URL. |
+| `/privacidade`, `/termos`, `/sla` | Documentos informativos. |
+| `/[slug]` | Painel inicial conforme o perfil. |
+| `/[slug]/cadastroEncomendas` | Cadastro e recebimento de encomendas. |
+| `/[slug]/historico`, `/[slug]/historicoPorteiro` | Históricos de encomendas. |
+| `/[slug]/cadastroSindico` | Cadastro de síndico. |
+| `/[slug]/gerenciarMoradores`, `/[slug]/gerenciarCadastroMoradores` | Gestão de moradores e cadastros. |
+| `/[slug]/gerenciarFuncionarios` | Gestão de funcionários. |
+| `/[slug]/gerenciarUnidades` | Gestão de blocos e unidades. |
+| `/[slug]/gerenciarLinksCadastro` | Links de convite para cadastro. |
+| `/[slug]/financeiro`, `/[slug]/planos` | Faturas e plano do condomínio. |
+| `/[slug]/meuPerfil`, `/[slug]/meuToken`, `/[slug]/telegramLink` | Perfil, token de retirada e vínculo Telegram. |
 
-O projeto utiliza Jest e React Testing Library para testes de integração. Os testes focam nos fluxos críticos da aplicação, simulando a interação do usuário e "mockando" as chamadas ao banco de dados (Server Actions) e componentes de UI complexos (Radix UI).
+Cadastro, gestão, retirada e recuperação de senha usam **Server Actions** chamadas pelas páginas. Não há endpoints REST correspondentes.
 
-### 6.1. Rodando os Testes
+## API HTTP
 
-Para executar toda a suíte de testes:
+### `GET /api/rastreio?codigo=<codigo>`
+
+Consulta o serviço externo de rastreio simulado com o código em maiúsculas. Quando a consulta tem sucesso, repassa o JSON recebido. Se o código estiver ausente, o serviço retornar erro ou a rede falhar, responde HTTP 200 com `{"valido":false}`. A consulta externa usa cache com revalidação de 3600 segundos.
 
 ```bash
-npm test
+curl 'http://localhost:3000/api/rastreio?codigo=AB123456789BR'
 ```
 
-Para rodar os testes em modo "watch" (re-executa ao salvar arquivos):
+## Estrutura
 
-```bash
-npm run test:watch
-```
+- `src/app/`: rotas, layouts e composição das páginas.
+- `src/features/<dominio>/`: componentes, Server Actions, consultas, esquemas Zod e tipos por domínio.
+- `src/app/api/rastreio/route.ts`: endpoint HTTP.
+- `src/lib/prisma.ts`: cliente Prisma.
+- `prisma/schema.prisma` e `prisma/migrations/`: banco e migrações.
+- `seed/seed.ts`: dados de demonstração.
+- `src/__tests__/`: testes Jest.
 
-Para rodar um arquivo de teste específico (ex: porteiro):
+## Codificação de dados
 
-```bash
-npm test porteiro
-```
+Segmentos dinâmicos de rotas e caminhos de APIs externas usam `encodeURIComponent`. Parâmetros de consulta e links de convite usam `URLSearchParams`. O email de recuperação é enviado como texto puro e seu link não contém o código. Texto exibido por JSX é escapado pelo React; os dados enviados como JSON usam `JSON.stringify` e as consultas ao banco usam Prisma.
 
-### 6.2. Cobertura dos Testes
+## Recuperação e limite de tentativas
 
-Atualmente, os seguintes fluxos estão cobertos:
+O sistema confere se o email pertence a um usuário ativo antes de criar um código. Para email inexistente, bloqueio ou falha de envio, a resposta pública é neutra: não revela a existência da conta. Um novo pedido invalida os códigos anteriores. O código aleatório expira em 15 minutos; o banco guarda apenas seu SHA-256. A redefinição exige uma senha nova de pelo menos 12 caracteres, marca o código como usado e revoga todas as sessões da conta.
 
-- ✅ Fluxo do Porteiro (porteiro.test.tsx)
-  - Preenchimento e validação do formulário de registro de encomendas.
-
-  - Visualização da lista de encomendas pendentes.
-
-  - Fluxo completo de registro de retirada (abertura do modal, seleção de morador e confirmação).
-
-- ✅ Fluxo do Morador (morador.test.tsx)
-  - Renderização do dashboard e visualização das encomendas pendentes.
-
-  - Preenchimento e envio do formulário de pré-cadastro de encomenda.
-
-- ✅ Autenticação (login.test.tsx)
-  - Validação de campos obrigatórios (Zod).
-
-  - Funcionalidade de "Mostrar/Esconder" senha.
-
-  - Simulação de login com sucesso (redirecionamento).
-
-  - Tratamento de erro com credenciais inválidas.
-
----
+Login e recuperação aplicam limite por IP e identificador (email, CPF ou código), com janela de 15 minutos, bloqueio progressivo de 1 a 30 minutos e auditoria com identificadores protegidos por HMAC. Um login válido limpa as tentativas de login. A sessão usa cookie `HttpOnly`, `SameSite=Lax`, `Path=/` e `Secure` em produção; o banco guarda apenas seu hash. O token da API de pagamento também é armazenado como hash. Por requisito do produto, o token de **retirada da encomenda** continua disponível para exibição posterior em QR/código e, portanto, permanece recuperável no banco.

@@ -39,7 +39,7 @@ export const isValidCNPJ = async (cnpj: string): Promise<boolean> => {
 
   try {
     const response = await axios.get(
-      `https://brasilapi.com.br/api/cnpj/v1/${cleaned}`,
+      `https://brasilapi.com.br/api/cnpj/v1/${encodeURIComponent(cleaned)}`,
       {
         timeout: 4000,
       },

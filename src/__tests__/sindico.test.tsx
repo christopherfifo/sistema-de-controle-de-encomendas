@@ -2,13 +2,13 @@ import React from "react";
 import "@testing-library/jest-dom";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { SindicoDashboard } from "@/app/(app)/[slug]/pages/sindicoDashboard";
+import { SindicoDashboard } from "@/features/condominium/components/sindicoDashboard";
 
-jest.mock("@/app/(app)/[slug]/helpers/actionSindico", () => ({
+jest.mock("@/features/condominium/actions/actionSindico", () => ({
   adicionarUnidade: jest.fn(),
 }));
 
-import { adicionarUnidade } from "@/app/(app)/[slug]/helpers/actionSindico";
+import { adicionarUnidade } from "@/features/condominium/actions/actionSindico";
 
 window.alert = jest.fn();
 

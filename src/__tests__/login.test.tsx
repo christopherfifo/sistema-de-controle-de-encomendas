@@ -2,7 +2,7 @@ import React from "react";
 import "@testing-library/jest-dom";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { LoginForm } from "@/app/login/loginForm";
+import { LoginForm } from "@/features/auth/components/loginForm";
 
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({
@@ -11,11 +11,11 @@ jest.mock("next/navigation", () => ({
   }),
 }));
 
-jest.mock("@/app/login/helpers/actionsLogin", () => ({
+jest.mock("@/features/auth/actions/actionsLogin", () => ({
   authenticate: jest.fn(),
 }));
 
-import { authenticate } from "@/app/login/helpers/actionsLogin";
+import { authenticate } from "@/features/auth/actions/actionsLogin";
 
 describe("Página de Login", () => {
   const user = userEvent.setup();
@@ -51,8 +51,6 @@ describe("Página de Login", () => {
   it("deve realizar login com sucesso e redirecionar", async () => {
     (authenticate as jest.Mock).mockResolvedValue({
       success: "Login bem-sucedido!",
-      userId: "user-123",
-      perfil: "MORADOR",
       condominioId: "cond-abc",
     });
 
@@ -72,7 +70,7 @@ describe("Página de Login", () => {
 
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith(
-        "/cond-abc?user=user-123&perfil=MORADOR",
+        "/cond-abc",
       );
     });
   });

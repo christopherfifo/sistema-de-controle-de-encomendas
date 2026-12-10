@@ -1,7 +1,7 @@
 import React from "react";
 import "@testing-library/jest-dom";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { HistoricoPorteiroPageContent } from "@/app/(app)/[slug]/pages/historicoPorteiroPage";
+import { HistoricoPorteiroPageContent } from "@/features/packages/components/historicoPorteiroPage";
 import { StatusEncomenda } from "@prisma/client";
 
 beforeAll(() => {
@@ -11,7 +11,7 @@ beforeAll(() => {
   window.HTMLElement.prototype.releasePointerCapture = jest.fn();
 });
 
-jest.mock("@/app/(app)/[slug]/components/encomendasHistoricoList", () => ({
+jest.mock("@/features/packages/components/encomendasHistoricoList", () => ({
   EncomendasHistoricoList: ({
     encomendas,
   }: {

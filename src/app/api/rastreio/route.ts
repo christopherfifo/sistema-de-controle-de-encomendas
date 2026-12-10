@@ -10,7 +10,7 @@ export async function GET(request: Request) {
 
   try {
     const resposta = await fetch(
-      `https://mock-correios-api.vercel.app/api/rastreio/${codigo}`,
+      `https://mock-correios-api.vercel.app/api/rastreio/${encodeURIComponent(codigo)}`,
       { next: { revalidate: 3600 } },
     );
 

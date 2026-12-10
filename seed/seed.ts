@@ -6,12 +6,13 @@ import {
   TipoRecado,
 } from "@prisma/client";
 import { hash } from "bcryptjs";
+import { randomInt } from "node:crypto";
 
 const db = new PrismaClient();
 
 // Função helper para gerar tokens numéricos aleatórios de 8 dígitos
 function gerarToken8Digitos(): string {
-  return Math.floor(10000000 + Math.random() * 90000000).toString();
+  return randomInt(10000000, 100000000).toString();
 }
 
 async function main() {
@@ -19,6 +20,9 @@ async function main() {
 
   console.log("Limpando dados existentes...");
   await db.passwordResetToken.deleteMany();
+  await db.authAudit.deleteMany();
+  await db.authRateLimit.deleteMany();
+  await db.sessao.deleteMany();
   await db.retirada.deleteMany();
   await db.notificacao.deleteMany();
   await db.moradoresUnidades.deleteMany();
@@ -26,6 +30,7 @@ async function main() {
   await db.encomenda.deleteMany();
   await db.recado.deleteMany();
   await db.fatura.deleteMany();
+  await db.cartao.deleteMany();
   await db.unidade.deleteMany();
   await db.usuario.deleteMany();
   await db.condominio.deleteMany();
@@ -56,7 +61,7 @@ async function main() {
     },
   });
 
-  const planoPremium = await db.plano.create({
+  await db.plano.create({
     data: {
       nome_plano: "Plano Premium",
       valor: 299.9,
